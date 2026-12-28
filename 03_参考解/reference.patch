@@ -1,0 +1,123 @@
+diff --git a/frontend/index.html b/frontend/index.html
+index 15d416d..e4f55bb 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -2,7 +2,7 @@
+ <html lang="zh-CN">
+   <head>
+     <meta charset="UTF-8" />
+-    <meta name="viewport" content="width=1024" />
++    <meta name="viewport" content="width=device-width, initial-scale=1" />
+     <title>TravelDesk · 出差申请</title>
+   </head>
+   <body>
+diff --git a/frontend/src/App.jsx b/frontend/src/App.jsx
+index d3d2953..b98ceb5 100644
+--- a/frontend/src/App.jsx
++++ b/frontend/src/App.jsx
+@@ -92,12 +92,12 @@ export default function App() {
+           <tbody>
+             {rows.map((r) => (
+               <tr key={r.id} data-testid={'row-' + r.id} data-status={r.status}>
+-                <td>{r.applicant}</td>
+-                <td>{r.from_city} → {r.to_city}</td>
+-                <td>{r.purpose}</td>
+-                <td>¥{Number(r.amount).toFixed(0)}</td>
+-                <td><span className={'st ' + r.status}>{STATUS_LABEL[r.status] || r.status}</span></td>
+-                <td className="actions">
++                <td data-label="申请人">{r.applicant}</td>
++                <td data-label="行程">{r.from_city} → {r.to_city}</td>
++                <td data-label="事由">{r.purpose}</td>
++                <td data-label="预算">¥{Number(r.amount).toFixed(0)}</td>
++                <td data-label="状态"><span className={'st ' + r.status}>{STATUS_LABEL[r.status] || r.status}</span></td>
++                <td className="actions" data-label="操作">
+                   {r.status === 'pending' && (
+                     <>
+                       <button data-testid={'approve-' + r.id} onClick={() => onStatus(r.id, 'approved')}>通过</button>
+diff --git a/frontend/src/api.js b/frontend/src/api.js
+index bf47d5f..2af5c3b 100644
+--- a/frontend/src/api.js
++++ b/frontend/src/api.js
+@@ -15,9 +15,8 @@ async function j(url, opts) {
+   return r.json()
+ }
+ 
+-// 缺陷：把 status 过滤参数写成了常量字符串，筛选永远不生效（后端收到的是 ?status=）
+ export function listRequests(status) {
+-  return j('/api/requests?status=' + '')
++  return j('/api/requests' + (status ? '?status=' + encodeURIComponent(status) : ''))
+ }
+ 
+ export function createRequest(body) {
+diff --git a/frontend/src/styles.css b/frontend/src/styles.css
+index 792b24e..a4c6552 100644
+--- a/frontend/src/styles.css
++++ b/frontend/src/styles.css
+@@ -1,4 +1,4 @@
+-/* TravelDesk 样式 —— 目前只有桌面宽屏一套（按 1200px 设计），手机上没有适配 */
++/* TravelDesk 样式 —— 移动优先 + 桌面回退（参考解） */
+ * { box-sizing: border-box; }
+ html, body { margin: 0; padding: 0; }
+ body {
+@@ -6,26 +6,48 @@ body {
+   background: #f4f6f9;
+   color: #1f2933;
+   font-size: 15px;
+-  min-width: 1024px;          /* 缺陷：强制最小宽度，手机上横向溢出 */
+ }
+-.wrap { width: 1200px; margin: 0 auto; padding: 24px; }
+-h1 { font-size: 26px; margin: 0 0 18px; }
++.wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 16px; }
++h1 { font-size: 22px; margin: 0 0 14px; }
+ 
+-.bar { display: grid; grid-template-columns: repeat(5, 1fr) 120px; gap: 12px; margin-bottom: 16px; }
+-.bar input { height: 40px; padding: 8px 12px; border: 1px solid #cbd2d9; border-radius: 8px; font-size: 15px; width: 100%; }
+-.bar button { height: 40px; border: 0; border-radius: 8px; background: #2f6fed; color: #fff; font-size: 15px; cursor: pointer; }
++/* ---------- 表单：移动优先 1 列，宽屏 6 列 ---------- */
++.bar { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 14px; }
++.bar input { height: 44px; padding: 8px 12px; border: 1px solid #cbd2d9; border-radius: 8px; font-size: 15px; width: 100%; }
++.bar button { height: 44px; border: 0; border-radius: 8px; background: #2f6fed; color: #fff; font-size: 15px; cursor: pointer; }
+ 
+-.tabs { display: flex; gap: 8px; margin: 14px 0; }
+-.tabs button { height: 36px; padding: 0 16px; border: 1px solid #cbd2d9; background: #fff; border-radius: 999px; font-size: 14px; cursor: pointer; }
++.tabs { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
++.tabs button { min-height: 44px; padding: 0 16px; border: 1px solid #cbd2d9; background: #fff; border-radius: 999px; font-size: 14px; cursor: pointer; }
+ .tabs button.on { background: #1f2933; color: #fff; border-color: #1f2933; }
+ 
+-table.list { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e4e7eb; border-radius: 10px; overflow: hidden; }
+-table.list th, table.list td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #eef1f4; font-size: 14px; }
++/* ---------- 列表 ---------- */
++table.list { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e4e7eb; border-radius: 10px; overflow: hidden; table-layout: fixed; }
++table.list th, table.list td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eef1f4; font-size: 14px; overflow-wrap: anywhere; word-break: break-word; }
+ table.list th { background: #f8fafc; color: #52606d; font-weight: 600; }
+ table.list tr:last-child td { border-bottom: 0; }
+-.st { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 999px; }
++.st { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+ .st.pending { background: #fff7e6; color: #b54708; }
+ .st.approved { background: #e6f4ea; color: #1e7e34; }
+ .st.rejected { background: #fee4e2; color: #b42318; }
+-.actions button { height: 30px; padding: 0 12px; border-radius: 6px; border: 1px solid #cbd2d9; background: #fff; font-size: 13px; cursor: pointer; margin-right: 6px; }
+-.err { color: #b42318; background: #fee4e2; padding: 10px 12px; border-radius: 8px; margin: 0 0 12px; }
++.actions { display: flex; gap: 8px; flex-wrap: wrap; }
++.actions button { min-height: 44px; padding: 0 14px; border-radius: 6px; border: 1px solid #cbd2d9; background: #fff; font-size: 14px; cursor: pointer; }
++.err { color: #b42318; background: #fee4e2; padding: 10px 12px; border-radius: 8px; margin: 0 0 12px; overflow-wrap: anywhere; }
++
++/* ---------- 窄屏（手机）：表格 → 卡片 ---------- */
++@media (max-width: 640px) {
++  .wrap { padding: 12px; }
++  h1 { font-size: 20px; }
++  table.list { border: 0; background: transparent; }
++  table.list thead { display: none; }
++  table.list tbody { display: block; }
++  table.list tr { display: block; background: #fff; border: 1px solid #e4e7eb; border-radius: 10px; margin-bottom: 10px; padding: 10px 12px; }
++  table.list td { display: block; border: 0; padding: 3px 0; }
++  table.list td::before { content: attr(data-label) "："; color: #7b8794; font-size: 12px; }
++  .actions { margin-top: 8px; }
++  .actions button { flex: 1 1 auto; }
++}
++
++/* ---------- 宽屏（桌面）：恢复表格与 6 列表单 ---------- */
++@media (min-width: 641px) {
++  .bar { grid-template-columns: repeat(5, 1fr) 120px; }
++  .actions { flex-wrap: nowrap; }
++}

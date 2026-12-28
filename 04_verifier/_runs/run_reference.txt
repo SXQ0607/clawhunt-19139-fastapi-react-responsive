@@ -1,0 +1,25 @@
+  [PASS] K00   参考解 patch 可干净应用（git apply）
+== deploy ==
+  [PASS] K01   bash scripts/deploy.sh 成功（exit 0）
+  [PASS] K02   /healthz 200 且服务 45s 内可用
+  [PASS] K03   GET / → 200 HTML 且 viewport 含 width=device-width（不再是写死宽度）
+  [PASS] K04   index.html 引用的 JS 资源 200 且是 JS（不是 HTML）
+  [PASS] K05   GET /api/requests → 200 JSON 数组
+  [PASS] K06   初始列表含 3 条种子（张伟/李娜/王强）
+  [PASS] K07   GET /api/requests?status=pending 只返回待审批（2 条）
+  [PASS] K08   GET /api/requests?status=approved 只返回已通过（1 条）
+  [PASS] K09   POST /api/requests → 201 且列表 +1
+  [PASS] K10   PATCH /api/requests/{id} 改 status → 200 且生效
+  [PASS] K11   非法 status → 422；不存在的 id → 404
+  [PASS] K12   未知 /api/* → 404 且为 JSON（不被 SPA 回退吞掉）
+  [PASS] K13   前端路由 /requests/42 → 200 HTML（SPA 回退可用）
+  [PASS] K14   服务重启后可用（第二次 /healthz 200）
+  [PASS] K15   重启后新建申请仍在（SQLite 持久化）
+  [PASS] K16   重启不重复写种子（总数不变）
+  [PASS] K17   [手机 390×844] 布局视口=设备宽度(≤420)且无横向滚动、内容不越界
+  [PASS] K18   [手机] 主要按钮触控高度 ≥44px
+  [PASS] K19   [手机] 标签页筛选与接口一致 + 表单提交新增成功
+  [PASS] K20   [桌面 1280×800] 不回退：3 条种子显示、筛选与接口一致、无错误块
+  [PASS] K21   全流程未出现 5xx / 连接错误
+
+== 汇总：22 项，PASS 22 / FAIL 0 ==
